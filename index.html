@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Management Website</title>
+    <!-- Add any necessary CSS files here -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+    <style>
+        /* Customize map container */
+        #map-container {
+            background-color: #343a40; /* Set darker background color for the map container */
+            padding: 20px; /* Add padding around the map container */
+            border-radius: 10px; /* Add border radius for a rounded look */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Add a shadow for depth */
+            margin-top: 20px; /* Add margin to separate it from the header */
+        }
+        #map {
+            height: 400px; /* Set the height of the map container */
+            width: 100%; /* Set the width of the map container */
+        }
+        #maps h2 {
+        color: white;
+
+        /* Weather box styles */
+        
+
+    }
+
+    .container {
+            max-width: 400px;
+            margin: 20px auto;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .container h1 {
+            color: #074e61;
+            margin-bottom: 10px;
+        }
+
+        .container p {
+            margin: 10px 0;
+        }
+
+        #search {
+            width: 80%;
+            padding: 10px;
+            margin: 10px auto;
+            font-size: 16px;
+            background-color: #FFF8DC;
+        }
+
+        #searchButton {
+            background-color: #0156b1;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+        }
+
+        #searchButton:hover {
+            background-color: #013e86;
+        }
+    </style>
+    
+</head>
+<body>
+    
+    <header>
+        <h1>Disaster Management & Risk Mitigation</h1>
+        <!-- Add navigation links here -->
+        <nav>
+            <ul>
+                <li><a href="#about">About</a></li>
+                <li><a href="#resources">Resources</a></li>
+                <li><a href="#maps">Maps</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>Search your area's Weather Details here !</h1>
+        <input type="text" id="search" placeholder="Enter location">
+        <button id="searchButton">Search</button>
+        <p id="location">Enter a location to get weather information.</p>
+        <p id="temperature"></p>
+        <div id="additionalInfo">
+        </div>
+    </div>
+
+    <!-- <div id="map" style="height: 400px;"></div> -->
+
+    <main>
+
+        <section id="maps">
+            <div id="map-container">
+                <h2>Interactive Map</h2>
+                <div id="map"></div>
+            </div>
+        </section>
+
+        <section id="about">
+            <h2>About Us</h2>
+            <!-- Add information about the organization and its mission -->
+            <p>Welcome to our disaster management website. We are dedicated to providing information and resources for effective risk mitigation and disaster preparedness.</p>
+        </section>
+
+        <section id="resources">
+            <h2>Resources</h2>
+            <!-- Add links to educational materials, emergency protocols, etc. -->
+            <ul>
+                <li><a href="emergprot/index.html">Emergency Protocols</a></li>
+                <li><a href="Evacuation/index.html">Evacuation Routes</a></li>
+                <li><a href="guide/index.html">Disaster Preparedness Guide</a></li>
+            </ul>
+        </section>
+
+        <!-- <section id="maps">
+            <h2>Interactive Maps</h2>
+            <div id="map"></div>
+        </section> -->
+
+        <section id="contact">
+            <h2>Contact Us</h2>
+            <!-- Add contact information and a form for users to reach out -->
+            <p>For inquiries or assistance, please contact us:</p>
+            <address>
+                Email: <a href="mailto:info@example.com">info@example.com</a><br>
+                Phone: 123-456-7890
+            </address>
+            <form action="submit_contact_form.php" method="post">
+                <label for="name">Name:</label>
+                <input type="text" id="name" name="name" required><br>
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required><br>
+                <label for="message">Message:</label><br>
+                <textarea id="message" name="message" rows="4" required></textarea><br>
+                <button type="submit">Send</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        <!-- Add footer content, such as copyright information -->
+        <p>&copy; 2024 Disaster Management Website. All rights reserved.</p>
+    </footer>
+
+    <!-- Add any necessary JavaScript files here -->
+    <!-- <script src="script.js"></script> -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    
+
+<script>
+
+    async function fetchWeather(location) {
+        const url = `https://weatherapi-com.p.rapidapi.com/current.json?q=${encodeURIComponent(location)}`;
+        const options = {
+            method: 'GET',
+            headers: {
+                'X-RapidAPI-Key': 'e750805a40msh42a931ec44be007p109d74jsnba66f6685fa2',
+                'X-RapidAPI-Host': 'weatherapi-com.p.rapidapi.com'
+            }
+        };
+    
+        try {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+                throw new Error("Weather data not available for this location.");
+            }
+    
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error(error);
+            return null;
+        }
+    }
+    
+    
+    async function updateWeather() {
+        const locationElement = document.getElementById("location");
+        const temperatureElement = document.getElementById("temperature");
+        const additionalInfoElement = document.getElementById("additionalInfo");
+    
+        
+        const locationInput = document.getElementById("search").value;
+    
+        if (!locationInput) {
+            alert("Please enter a location.");
+            return;
+        }
+    
+        locationElement.textContent = "Loading...";
+        temperatureElement.textContent = "Not Found!";
+        additionalInfoElement.innerHTML = "";
+    
+        const weatherData = await fetchWeather(locationInput);
+    
+        if (weatherData && weatherData.error) {
+            locationElement.textContent = "Location not found";
+            temperatureElement.textContent = "";
+        } else if (weatherData) {
+            locationElement.textContent = `Location: ${weatherData.location.name}, ${weatherData.location.country}`;
+            temperatureElement.textContent = `Temperature: ${weatherData.current.temp_c}°C`;
+    
+            additionalInfoElement.innerHTML = `
+                <p>Humidity: ${weatherData.current.humidity}%</p>
+                <p>Wind Speed: ${weatherData.current.wind_kph} km/h</p>
+                <p>Weather Condition: ${weatherData.current.condition.text}</p>
+            `;
+        }
+    }
+           
+    const searchButton = document.getElementById("searchButton");
+    searchButton.addEventListener("click", updateWeather);
+    </script>
+    <script>
+        var map = L.map('map').setView([20.5937, 78.9629], 5); // Centered on India, zoom level set to 5
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+    </script>
+    
+</body>
+</html>
